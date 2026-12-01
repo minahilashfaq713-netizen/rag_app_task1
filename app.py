@@ -4,7 +4,7 @@ import requests
 st.set_page_config(page_title="Chatbot RAG", page_icon="🤖", layout="centered")
 
 # 👇 اپنی n8n Production URL یہاں ڈالو
-N8N_URL = "YAHAN APNI N8N URL DALO"
+N8N_URL = "https://minahil111.app.n8n.cloud/webhook/3d417e7b-f21a-48ca-bcc8-04a52e239ebe/chat"
 
 # Dark Theme CSS - bilkul photo jaisa
 st.markdown("""
