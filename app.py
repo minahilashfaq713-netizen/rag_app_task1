@@ -86,7 +86,10 @@ def rate_limited() -> bool:
     times.append(now)
     return False
 
-def ask(question: str, uploaded_file=None) -> str:
+data = r.json()
+answer = str(data.get("output") or data.get("answer") or "").strip()
+
+
     try:
         headers = {"X-API-Key": WEBHOOK_API_KEY}
         if uploaded_file is not None:
