@@ -160,7 +160,7 @@ if prompt:
         st.markdown(prompt)
     with st.chat_message("assistant"):
         with st.spinner("Thinking..."):
-            answer = ask(prompt,uploaded_files)
+            answer = ask(prompt,uploaded_file)
         st.markdown(answer)
     st.session_state.messages.append({"role": "assistant", "content": answer})
     st.session_state.messages = st.session_state.messages[-MAX_HISTORY:]
