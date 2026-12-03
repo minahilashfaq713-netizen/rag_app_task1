@@ -7,11 +7,6 @@ import uuid
 import requests
 import streamlit as st
 
-st.set_page_config(page_title="RAG Chatbot", page_icon="🤖", layout="centered")
-
-uploaded_file = st.file_uploader("upload file", type=["pdf", "docx", "txt", "csv"])
-if uploaded_file:
-    files = {"file": uploaded_file}
 else:
     files = None
 # ---------- Config (secrets never hard-coded) ----------
@@ -50,7 +45,11 @@ if not (WEBHOOK_URL.startswith("https://") or WEBHOOK_URL.startswith("http://loc
 def login_state():
     return {"fails": 0, "locked_until": 0.0}
 
+st.set_page_config(page_title="RAG Chatbot", page_icon="🤖", layout="centered")
 
+uploaded_file = st.file_uploader("upload file", type=["pdf", "docx", "txt", "csv"])
+if uploaded_file:
+    files = {"file": uploaded_file}
 def login_screen():
     state = login_state()
     now = time.time()
