@@ -7,8 +7,8 @@ import uuid
 import requests
 import streamlit as st
 
-else:
-    files = None
+st.set_page_config(page_title="RAG Chatbot", page_icon="🤖", layout="centered")
+
 # ---------- Config (secrets never hard-coded) ----------
 def secret(name, default=None):
     try:
@@ -18,18 +18,17 @@ def secret(name, default=None):
         pass
     return os.getenv(name, default)
 
-
 WEBHOOK_URL = secret("N8N_WEBHOOK_URL")
 WEBHOOK_API_KEY = secret("N8N_API_KEY")
 APP_PASSWORD = secret("APP_PASSWORD")
 
-MAX_LEN = 1000          # max characters per message
-RATE_LIMIT = 10         # messages ...
-RATE_WINDOW = 60        # ... per 60 seconds per session
-MAX_FAILS = 5           # failed logins before lockout
-LOCK_SECONDS = 300      # lockout duration
-MAX_HISTORY = 50        # messages kept in memory
-TIMEOUT = 60            # seconds to wait for n8n
+MAX_LEN = 1000
+RATE_LIMIT = 10
+RATE_WINDOW = 60
+MAX_FAILS = 5
+LOCK_SECONDS = 300
+MAX_HISTORY = 50
+TIMEOUT = 60
 
 if not (WEBHOOK_URL and WEBHOOK_API_KEY and APP_PASSWORD):
     st.error("App is not configured. Please set N8N_WEBHOOK_URL, N8N_API_KEY and APP_PASSWORD in secrets.")
@@ -39,17 +38,11 @@ if not (WEBHOOK_URL.startswith("https://") or WEBHOOK_URL.startswith("http://loc
     st.error("Webhook URL must use HTTPS.")
     st.stop()
 
-
 # ---------- Login with brute-force protection ----------
 @st.cache_resource
 def login_state():
     return {"fails": 0, "locked_until": 0.0}
 
-st.set_page_config(page_title="RAG Chatbot", page_icon="🤖", layout="centered")
-
-uploaded_file = st.file_uploader("upload file", type=["pdf", "docx", "txt", "csv"])
-if uploaded_file:
-    files = {"file": uploaded_file}
 def login_screen():
     state = login_state()
     now = time.time()
@@ -61,7 +54,7 @@ def login_screen():
         pw = st.text_input("Password", type="password")
         submitted = st.form_submit_button("Login")
     if submitted:
-        if hmac.compare_digest(pw.encode(), str(APP_PASSWORD).encode()):  # constant-time compare
+        if hmac.compare_digest(pw.encode(), str(APP_PASSWORD).encode()):
             state["fails"] = 0
             st.session_state.authed = True
             st.session_state.session_id = str(uuid.uuid4())
@@ -76,26 +69,22 @@ def login_screen():
             st.error("Wrong password.")
     st.stop()
 
-
 if not st.session_state.get("authed"):
     login_screen()
 
-
 # ---------- Helpers ----------
 def clean(text: str) -> str:
-    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", text)  # strip control chars
+    text = re.sub(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]", "", text)
     return text.strip()
-
 
 def rate_limited() -> bool:
     now = time.time()
-    times = [t for t in st.session_state.sent_times if now - t < RATE_WINDOW]
+    times = [t for t in st.session_state.get("sent_times", []) if now - t < RATE_WINDOW]
     st.session_state.sent_times = times
     if len(times) >= RATE_LIMIT:
         return True
     times.append(now)
     return False
-
 
 def ask(question: str, uploaded_file=None) -> str:
     try:
@@ -110,7 +99,7 @@ def ask(question: str, uploaded_file=None) -> str:
                 json={"message": question, "session_id": st.session_state.session_id},
                 headers=headers,
                 timeout=TIMEOUT,
-        )
+            )
         if r.status_code == 400:
             return "⚠️ Your message was blocked by the security filter. Please rephrase."
         if r.status_code in (401, 403):
@@ -121,26 +110,31 @@ def ask(question: str, uploaded_file=None) -> str:
     except requests.Timeout:
         return "⏳ The request timed out. Please try again."
     except Exception:
-        # generic message only - never leak URLs/keys/stack traces to the user
         return "⚠️ Something went wrong. Please try again later."
-
 
 # ---------- Chat UI ----------
 st.title("🤖 Document Assistant")
 st.caption("Ask anything about your uploaded documents.")
 
+uploaded_file = st.file_uploader("upload file", type=["pdf", "docx", "txt", "csv"])
+
 with st.sidebar:
     if st.button("🧹 Clear chat"):
         st.session_state.messages = []
-        st.session_state.session_id = str(uuid.uuid4())  # new session = fresh memory
+        st.session_state.session_id = str(uuid.uuid4())
         st.rerun()
     if st.button("🚪 Logout"):
         st.session_state.clear()
         st.rerun()
 
+if "messages" not in st.session_state:
+    st.session_state.messages = []
+if "sent_times" not in st.session_state:
+    st.session_state.sent_times = []
+
 for m in st.session_state.messages:
     with st.chat_message(m["role"]):
-        st.markdown(m["content"])  # no unsafe_allow_html
+        st.markdown(m["content"])
 
 prompt = st.chat_input("Type your question...")
 if prompt:
@@ -159,8 +153,7 @@ if prompt:
         st.markdown(prompt)
     with st.chat_message("assistant"):
         with st.spinner("Thinking..."):
-            answer = ask(prompt,uploaded_file)
+            answer = ask(prompt, uploaded_file)
         st.markdown(answer)
     st.session_state.messages.append({"role": "assistant", "content": answer})
     st.session_state.messages = st.session_state.messages[-MAX_HISTORY:]
-
