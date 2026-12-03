@@ -85,7 +85,8 @@ def rate_limited() -> bool:
         return True
     times.append(now)
     return False
-     try:
+    
+try:
         headers = {"X-API-Key": WEBHOOK_API_KEY}
         if uploaded_file is not None:
             data = {"message": question, "session_id": st.session_state.session_id}
