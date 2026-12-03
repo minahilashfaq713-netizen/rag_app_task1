@@ -111,7 +111,6 @@ def ask(question: str, uploaded_file=None) -> str:
                 json={"message": question, "session_id": st.session_state.session_id},
                 headers=headers,
                 timeout=TIMEOUT,
-            )
         )
         if r.status_code == 400:
             return "⚠️ Your message was blocked by the security filter. Please rephrase."
