@@ -84,9 +84,11 @@ def rate_limited() -> bool:
     if len(times) >= RATE_LIMIT:
         return True
     times.append(now)
+    st.session_state.sent_times = times
     return False
-    
-try:
+
+def ask(question, uploaded_file):
+    try:
         headers = {"X-API-Key": WEBHOOK_API_KEY}
         if uploaded_file is not None:
             data = {"message": question, "session_id": st.session_state.session_id}
@@ -106,9 +108,9 @@ try:
         r.raise_for_status()
         answer = str(r.json().get("answer", "")).strip()
         return answer or "Sorry, I could not generate an answer."
-except requests.Timeout:
+    except requests.Timeout:
         return "⏳ The request timed out. Please try again."
-except Exception:
+    except Exception:
         return "⚠️ Something went wrong. Please try again later."
 
 # ---------- Chat UI ----------
