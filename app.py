@@ -7,7 +7,7 @@ import uuid
 import requests
 import streamlit as st
 
-st.set_page_config(page_title="Secure RAG Chatbot", page_icon="🤖", layout="centered")
+st.set_page_config(page_title=" RAG Chatbot", page_icon="🤖", layout="centered")
 
 
 # ---------- Config (secrets never hard-coded) ----------
