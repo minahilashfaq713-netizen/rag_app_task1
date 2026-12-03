@@ -54,7 +54,7 @@ def login_state():
 def login_screen():
     state = login_state()
     now = time.time()
-    st.title("🔐 Secure RAG Chatbot")
+    st.title("🔐RAG Chatbot")
     if state["locked_until"] > now:
         st.error(f"Too many failed attempts. Try again in {int(state['locked_until'] - now)} seconds.")
         st.stop()
@@ -98,13 +98,20 @@ def rate_limited() -> bool:
     return False
 
 
-def ask(question: str) -> str:
+def ask(question: str, uploaded_file=None) -> str:
     try:
-        r = requests.post(
-            WEBHOOK_URL,
-            json={"message": question, "session_id": st.session_state.session_id},
-            headers={"X-API-Key": WEBHOOK_API_KEY},
-            timeout=TIMEOUT,
+        headers = {"X-API-Key": WEBHOOK_API_KEY}
+        if uploaded_file is not None:
+            data = {"message": question, "session_id": st.session_state.session_id}
+            files = {"file": (uploaded_file.name, uploaded_file.getvalue())}
+            r = requests.post(WEBHOOK_URL, data=data, files=files, headers=headers, timeout=TIMEOUT)
+        else:
+            r = requests.post(
+                WEBHOOK_URL,
+                json={"message": question, "session_id": st.session_state.session_id},
+                headers=headers,
+                timeout=TIMEOUT,
+            )
         )
         if r.status_code == 400:
             return "⚠️ Your message was blocked by the security filter. Please rephrase."
@@ -154,7 +161,7 @@ if prompt:
         st.markdown(prompt)
     with st.chat_message("assistant"):
         with st.spinner("Thinking..."):
-            answer = ask(prompt)
+            answer = ask(prompt,uploaded_files)
         st.markdown(answer)
     st.session_state.messages.append({"role": "assistant", "content": answer})
     st.session_state.messages = st.session_state.messages[-MAX_HISTORY:]
