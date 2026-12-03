@@ -106,7 +106,7 @@ try:
         r.raise_for_status()
         answer = str(r.json().get("answer", "")).strip()
         return answer or "Sorry, I could not generate an answer."
-    except requests.Timeout:
+except requests.Timeout:
         return "⏳ The request timed out. Please try again."
     except Exception:
         return "⚠️ Something went wrong. Please try again later."
