@@ -9,7 +9,11 @@ import streamlit as st
 
 st.set_page_config(page_title="RAG Chatbot", page_icon="🤖", layout="centered")
 
-
+uploaded_file = st.file_uploader("upload file, type")  =["pdf", "docx", "txt", "csv"])
+if uploaded_file:
+    files = {"file": uploaded_file}
+else:
+    files = None
 # ---------- Config (secrets never hard-coded) ----------
 def secret(name, default=None):
     try:
