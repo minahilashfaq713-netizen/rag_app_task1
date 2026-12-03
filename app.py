@@ -108,7 +108,7 @@ try:
         return answer or "Sorry, I could not generate an answer."
 except requests.Timeout:
         return "⏳ The request timed out. Please try again."
-    except Exception:
+except Exception:
         return "⚠️ Something went wrong. Please try again later."
 
 # ---------- Chat UI ----------
